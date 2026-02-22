@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌤 경기도 실시간 날씨</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: "Pretendard", sans-serif;
+  background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.weather-app {
+  background: rgba(255,255,255,0.9);
+  backdrop-filter: blur(10px);
+  padding: 40px;
+  border-radius: 25px;
+  width: 420px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+  text-align: center;
+}
+
+h1 {
+  margin-bottom: 20px;
+  color: #333;
+}
+
+select {
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  font-size: 16px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.temp {
+  font-size: 60px;
+  font-weight: bold;
+  color: #ff7a18;
+  margin: 10px 0;
+}
+
+.info {
+  font-size: 18px;
+  margin: 5px 0;
+}
+
+button {
+  margin-top: 15px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: none;
+  background: #ff7a18;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  background: #ff5200;
+}
+</style>
+</head>
+
+<body>
+
+<div class="weather-app">
+  <h1>🌤 경기도 날씨</h1>
+
+  <select id="citySelect">
+    <option value="60,121">수원시</option>
+    <option value="63,124">성남시</option>
+    <option value="57,128">고양시</option>
+    <option value="64,119">용인시</option>
+    <option value="56,125">부천시</option>
+    <option value="58,121">안산시</option>
+    <option value="59,123">안양시</option>
+    <option value="64,128">남양주시</option>
+    <option value="57,119">화성시</option>
+    <option value="62,114">평택시</option>
+    <option value="61,130">의정부시</option>
+    <option value="56,131">파주시</option>
+    <option value="58,125">광명시</option>
+    <option value="55,128">김포시</option>
+    <option value="57,123">시흥시</option>
+  </select>
+
+  <div class="temp" id="temperature">--°C</div>
+  <div class="info" id="desc">날씨 정보를 불러오는 중...</div>
+  <div class="info" id="humidity">습도: --%</div>
+  <div class="info" id="obsTime">관측시간: --:--</div>
+
+  <button onclick="fetchWeather()">날씨 새로고침</button>
+</div>
+
+<script>
+const serviceKey = "OaRLlfpKOXJH%2BFeghkAojoaSAQbb1bkFF9COvGfjixpiLkEYTHFLqIcBYqFb0HCrcX8H3A47X9QNiRpgcCXAOA%3D%3D";
+
+function getBaseDateTime() {
+  const now = new Date();
+  let hh = now.getHours();
+  let mm = now.getMinutes();
+
+  if (mm < 40) hh -= 1;
+  if (hh < 0) hh = 23;
+
+  const baseDate = now.toISOString().split("T")[0].replaceAll("-", "");
+  const baseTime = String(hh).padStart(2, "0") + "00";
+
+  return { baseDate, baseTime };
+}
+
+async function fetchWeather() {
+  const select = document.getElementById("citySelect").value.split(",");
+  const nx = select[0];
+  const ny = select[1];
+
+  const { baseDate, baseTime } = getBaseDateTime();
+
+  const url =
+    `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst` +
+    `?serviceKey=${serviceKey}` +
+    `&pageNo=1&numOfRows=100&dataType=JSON` +
+    `&base_date=${baseDate}` +
+    `&base_time=${baseTime}` +
+    `&nx=${nx}&ny=${ny}`;
+
+  try {
+    const response = await fetch(url);
+    const data = await response.json();
+    const items = data.response.body.items.item;
+
+    let temp, reh, pty, obsTime;
+
+    items.forEach(item => {
+      if (item.category === "T1H") temp = item.obsrValue;
+      if (item.category === "REH") reh = item.obsrValue;
+      if (item.category === "PTY") pty = item.obsrValue;
+      obsTime = item.baseTime;
+    });
+
+    document.getElementById("temperature").innerText = temp + "°C";
+    document.getElementById("humidity").innerText = "습도: " + reh + "%";
+    document.getElementById("obsTime").innerText =
+      "관측시간: " + obsTime.slice(0,2) + ":" + obsTime.slice(2,4);
+
+    const ptyDesc = {
+      0: "☀️ 맑음",
+      1: "🌧 비",
+      2: "🌨 비/눈",
+      3: "❄️ 눈",
+      4: "🌦 소나기"
+    };
+
+    document.getElementById("desc").innerText =
+      ptyDesc[pty] || "🌤 구름 많음";
+
+  } catch (error) {
+    document.getElementById("desc").innerText = "날씨 정보를 가져오지 못했습니다.";
+  }
+}
+
+fetchWeather();
+</script>
+
+</body>
+</html>
